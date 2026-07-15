@@ -13,7 +13,7 @@
 <br />
 <div align="center">
   <a href="https://github.com/brood-works/displayduck-pack-example">
-    <img src="logo.png" alt="Logo" width="80" height="80">
+    <img src="img/ddrl.png" alt="Logo" width="200" height="80">
   </a>
 
   <h3 align="center">DisplayDuck Example Widget</h3>

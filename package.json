@@ -1,11 +1,16 @@
 {
   "scripts": {
-    "build": "displayduck-compile-pack --pack-dir .",
-    "development": "displayduck-compile-pack --pack-dir . --watch"
+    "build": "node ../../../npm/packages/compiler/bin/displayduck-compile-pack.js --pack-dir .",
+    "development": "node ../../../npm/packages/compiler/bin/displayduck-compile-pack.js --pack-dir . --watch"
   },
   "devDependencies": {
-    "@displayduck/base": "^0.1.0",
-    "@displayduck/compiler": "^0.1.0"
+      "@displayduck/base": "^0.2.0",
+      "@displayduck/compiler": "^0.2.0",
+      "@displayduck/socket": "^0.1.0",
+      "@types/node": "^26.1.1"
   },
-  "main": "./dist/example.js"
+  "main": "./dist/example.js",
+  "dependencies": {
+    "ws": "^8.21.1"
+  }
 }

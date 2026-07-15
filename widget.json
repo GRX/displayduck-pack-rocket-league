@@ -1,54 +1,51 @@
 {
-    "icon": "fas fa-bug",
-    "name": "Example Widget",
-    "description": "This is an example widget for development purposes.",
+    "icon": "img/rocketleague.png",
+    "name": "Rocket League Stats",
+    "description": "Rocket League live stats pack",
     "assets": ["src/img"],
-    "version": "1.0.0",
+    "version": "0.0.1",
     "widgets": [
         {
-            "category": "utility",
-            "id": "example",
-            "icon": "fas fa-code",
-            "name": "Example Widget",
-            "description": "This is an example widget for development purposes",
-            "platform": "all",
-            "minWidth": 200,
-            "minHeight": 100,
+            "category": "gaming",
+            "id": "livestats",
+            "icon": "img/rocketleague.png",
+            "name": "RL: Live Stats",
+            "description": "Rocket League live stats widget",
+            "platform": "windows",
+            "minWidth": 400,
+            "minHeight": 200,
             "config": {
-                "exampleBoolean": {
-                    "label": "Example Boolean",
-                    "subLabel": "This is an example boolean config option",
+                "autoFocus": {
+                    "label": "Auto Focus",
+                    "subLabel": "Auto focus whenever Rocket League is detected\n[warning]Requires \"Allow focus grab\" to be enabled![/warning]",
                     "type": "boolean",
                     "defaultValue": false
                 },
-                "exampleColorPicker": {
-                    "label": "Example Color Picker",
-                    "subLabel": "This is an example color picker config option",
-                    "type": "color-picker",
-                    "defaultValue": "#ffffff"
-                },
-                "exampleNumber": {
-                    "label": "Example Number",
-                    "subLabel": "This is an example number config option",
+                "statsPort": {
+                    "label": "Stats Port",
+                    "subLabel": "The stats port defined in DefaultStatesAPI.ini",
                     "type": "number",
-                    "defaultValue": 0
+                    "defaultValue": 49123
                 },
-                "exampleDropdown": {
-                    "label": "Example Dropdown",
-                    "subLabel": "This is an example dropdown config option",
+                "statsRate": {
+                    "label": "Stats rate",
+                    "subLabel": "The stats rate defined in DefaultStatesAPI.ini\n[warning]This needs to be 1 at minimum[/warning]",
+                    "type": "number",
+                    "defaultValue": 1
+                },
+                "visualEffects": {
+                    "label": "Visual Effects Level",
+                    "subLabel": "The amount this widget is allowed to abuse your GPU",
                     "type": "select",
                     "options": [
-                        "option1",
-                        "option2",
-                        "option3"
+                        "none",
+                        "reduced",
+                        "default",
+                        "max",
+                        "hurting"
                     ],
-                    "defaultValue": "option1"
-                },
-                "exampleWidgetPicker": {
-                    "label": "Example Widget Picker",
-                    "subLabel": "This is an example widget picker config option",
-                    "type": "widget"
-                }
+                "defaultValue": "default"
+            }
             }
         }
     ]
