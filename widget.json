@@ -2,8 +2,8 @@
     "icon": "img/rocketleague.png",
     "name": "Rocket League Stats",
     "description": "Rocket League live stats pack",
-    "assets": ["src/img"],
-    "version": "0.0.1",
+    "assets": ["src/img", "src/fonts"],
+    "version": "0.1.2",
     "widgets": [
         {
             "category": "gaming",
@@ -27,25 +27,12 @@
                     "type": "number",
                     "defaultValue": 49123
                 },
-                "statsRate": {
-                    "label": "Stats rate",
-                    "subLabel": "The stats rate defined in DefaultStatesAPI.ini\n[warning]This needs to be 1 at minimum[/warning]",
-                    "type": "number",
-                    "defaultValue": 1
-                },
-                "visualEffects": {
-                    "label": "Visual Effects Level",
-                    "subLabel": "The amount this widget is allowed to abuse your GPU",
-                    "type": "select",
-                    "options": [
-                        "none",
-                        "reduced",
-                        "default",
-                        "max",
-                        "hurting"
-                    ],
-                "defaultValue": "default"
-            }
+                "goalAnimation": {
+                    "label": "Show Goal animation",
+                    "subLabel": "Shows an animation when either team scored",
+                    "type": "boolean",
+                    "defaultValue": true
+                }        
             }
         }
     ]

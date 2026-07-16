@@ -12,27 +12,47 @@
 
 <br />
 <div align="center">
-  <a href="https://github.com/brood-works/displayduck-pack-example">
-    <img src="img/ddrl.png" alt="Logo" width="200" height="80">
+  <a href="https://github.com/GRX/displayduck-rocket-league">
+    <img src="img/rocketleague.png" alt="Rocket League logo" width="200" height="80">
   </a>
 
-  <h3 align="center">DisplayDuck Example Widget</h3>
+  <h3 align="center">DisplayDuck Rocket League Stats Pack</h3>
 
   <p align="center">
-    Example widget for developers to fork and customize.
+    Live Rocket League match stats for DisplayDuck.
   </p>
 </div>
 
 ---
 
 ## About
-This is an example widget for developers as template to study or fork for custom widgets/packs in DisplayDuck. (including this ReadMe)
+This pack provides a live Rocket League stats widget for DisplayDuck. It reads match data and events from Rocket League's local Stats API socket.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 
 ## Getting Started
-This Widget has no requirements and is purely meant to demonstrate posibillities with DisplayDuck.
+Install the pack in DisplayDuck and add the `RL: Live Stats` widget.
+
+### Enable the Rocket League Stats API socket
+
+1. Close Rocket League completely.
+2. Open Rocket League's `DefaultStatsAPI.ini` file at `<Rocket League install folder>\TAGame\Config\DefaultStatsAPI.ini`.
+3. Set `PacketSendRate` to a value greater than `0`, for example:
+
+   ```ini
+   [StatsAPI]
+   PacketSendRate=15
+   Port=49123
+   ```
+
+   `PacketSendRate=15` sends 15 updates per second (this to keep the UI fluent). The default socket port is `49123`, which matches this widget's default `Stats Port` setting.
+4. Save the file and start Rocket League again.
+5. In DisplayDuck, enable the widget's `Allow event access` permission. The widget cannot connect to the local socket without this permission.
+
+Changes to `DefaultStatsAPI.ini` only take effect after Rocket League is restarted.
+
+For the complete API configuration and event reference, see the [Rocket League Stats API documentation](https://www.rocketleague.com/developer/stats-api).
 
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
@@ -42,11 +62,9 @@ This Widget has no requirements and is purely meant to demonstrate posibillities
 ## Configurable options
 | Setting | Type | Configurable Values | Default Value
 |---|---|---|---|
-| Example Boolean | `boolean` | `true`<br />`false` | `false`
-| Example Color Picker | `color-picker` | `color` | `#ffffff`
-| Example Number | `number` | any `number` | 0
-| Example Select | `dropdown` | `option1`<br />`option2`<br />`option3` | `option1`
-| Example Widget Select | `widget-select` | `widget` | 
+| Auto Focus | `boolean` | `true`<br />`false` | `false`
+| Stats Port | `number` | any port number | `49123`
+| Show Goal animation | `boolean` | `true`<br />`false` | `true`
 
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
@@ -67,19 +85,19 @@ Don't forget to give the project a star! Thanks again!
 
 ### Contributors:
 
-<a href="https://github.com/brood-works/displayduck-pack-example/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=brood-works/displayduck-pack-example" />
+<a href="https://github.com/GRX/displayduck-rocket-league/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=GRX/displayduck-rocket-league" />
 </a>
 
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 
-[contributors-shield]: https://img.shields.io/github/contributors/brood-works/displayduck-pack-example.svg
-[contributors-url]: https://github.com/brood-works/displayduck-pack-example/graphs/contributors
-[forks-shield]: https://img.shields.io/github/forks/brood-works/displayduck-pack-example
-[forks-url]: https://github.com/brood-works/displayduck-pack-example/network/members
-[stars-shield]: https://img.shields.io/github/stars/brood-works/displayduck-pack-example
+[contributors-shield]: https://img.shields.io/github/contributors/GRX/displayduck-rocket-league.svg
+[contributors-url]: https://github.com/GRX/displayduck-rocket-league/graphs/contributors
+[forks-shield]: https://img.shields.io/github/forks/GRX/displayduck-rocket-league
+[forks-url]: https://github.com/GRX/displayduck-rocket-league/network/members
+[stars-shield]: https://img.shields.io/github/stars/GRX/displayduck-rocket-league
 [stars-url]: https://github.com/othneildrew/Best-README-Template/stargazers
-[issues-shield]: https://img.shields.io/github/issues/brood-works/displayduck-pack-example
-[issues-url]: https://github.com/othneildrew/Best-README-Template/issues
+[issues-shield]: https://img.shields.io/github/issues/GRX/displayduck-rocket-league
+[issues-url]: https://github.com/GRX/displayduck-rocket-league/issues

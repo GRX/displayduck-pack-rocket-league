@@ -102,8 +102,8 @@
 //     }
 // }
 
-import { signal,type Signal,type WidgetContext,type WidgetPayload } from '@displayduck/base';
-import { createTcpSocket,type TcpSocket } from '@displayduck/socket';
+import { signal, type Signal, type WidgetContext, type WidgetPayload } from '@displayduck/base';
+import { createTcpSocket, type TcpSocket } from '@displayduck/socket';
 
 export interface RocketLeagueMessage<T = Record<string, unknown>> {
   Event: string;
@@ -130,14 +130,9 @@ export interface GoalScoreDetails {
 
 export class DisplayDuckWidget {
   public socket: TcpSocket | null = null;
-
   public showConfig: Signal<boolean>;
   public config: WidgetPayload;
-
-  public effectsLevel: Signal<
-    'none' | 'reduced' | 'default' | 'max' | 'hurting'
-  >;
-
+  public showGoalAnimation: Signal<boolean>;
   public connected: Signal<boolean>;
   public inMatch: Signal<boolean>;
   public isReplay: Signal<boolean>;
@@ -158,16 +153,13 @@ export class DisplayDuckWidget {
   private socketConnectInFlight: Promise<void> | null = null;
   private receiveBuffer = '';
   private readonly textDecoder = new TextDecoder();
-
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private dataMonitorTimer: ReturnType<typeof setInterval> | null = null;
   private lastMessageAt = 0;
-  private previousTeamScores: [number, number] | null = null;
-  private previousPlayerGoals = new Map<string, number>();
-  private goalScoredTimer: ReturnType<typeof setTimeout> | null = null;
   private hasFocusedCurrentMatch = false;
   private focusRequired = false;
   private matchEnded = false;
+  private rememberedPlayerTeam: number | null = null;
 
   public constructor(private readonly ctx: WidgetContext) {
     this.config = ctx.payload ?? {};
@@ -179,13 +171,12 @@ export class DisplayDuckWidget {
     this.goalDetails = signal<GoalScoreDetails | null>(null);
     this.state = signal<Record<string, unknown> | null>(null);
 
-    const configuredEffectsLevel = this.getConfigValue('visualEffects');
-
-    this.effectsLevel = signal<
-      'none' | 'reduced' | 'default' | 'max' | 'hurting'
-    >(this.isEffectsLevel(configuredEffectsLevel)
-      ? configuredEffectsLevel
-      : 'default');
+    const configuredGoalAnimation = this.getConfigValue('goalAnimation');
+    this.showGoalAnimation = signal<boolean>(
+      typeof configuredGoalAnimation === 'boolean'
+        ? configuredGoalAnimation
+        : true,
+    );
   }
 
   public afterRender(): void {
@@ -212,6 +203,12 @@ export class DisplayDuckWidget {
     const hadEventAccess = this.hasEventAccessPermission();
     this.config = payload ?? {};
     const hasEventAccess = this.hasEventAccessPermission();
+    const configuredGoalAnimation = this.getConfigValue('goalAnimation');
+    this.showGoalAnimation.set(
+      typeof configuredGoalAnimation === 'boolean'
+        ? configuredGoalAnimation
+        : true,
+    );
 
     if (this.focusRequired && !this.shouldAutoFocus()) {
       this.updateFocusRequirement(false);
@@ -475,20 +472,38 @@ export class DisplayDuckWidget {
   }
 
   private handleRocketLeagueMessage(message: RocketLeagueMessage): void {
-    if (message.Event.toLowerCase().includes('goal')) {
-      console.log('[Rocket League] Goal event received', {
-        event: message.Event,
-        receivedAt: new Date().toISOString(),
-        data: message.Data,
-      });
-    }
-
     switch (message.Event) {
+      case 'GoalScored': {
+        this.handleGoalScored(message.Data);
+        break;
+      }
+
+      case 'GoalReplayStart': {
+        this.isReplay.set(true);
+        break;
+      }
+
+      case 'GoalReplayEnd': {
+        this.isReplay.set(false);
+        break;
+      }
+
       case 'UpdateState': {
         if (this.matchEnded) {
-          this.isReplay.set(this.isReplayState(message.Data));
-          this.state.set(message.Data);
-          this.inMatch.set(false);
+          if (this.isMatchState(message.Data)) {
+            this.isReplay.set(this.isReplayState(message.Data));
+            this.state.set(message.Data);
+            this.inMatch.set(true);
+          } else {
+            this.matchEnded = false;
+            this.clearCurrentPlayer();
+            this.isReplay.set(false);
+            this.hasFocusedCurrentMatch = false;
+            this.updateFocusRequirement(false);
+            this.state.set(null);
+            this.inMatch.set(false);
+            this.setStatus('WAITING FOR MATCH START');
+          }
           break;
         }
 
@@ -498,7 +513,6 @@ export class DisplayDuckWidget {
           this.updateCurrentPlayer(message.Data);
           const isReplay = this.isReplayState(message.Data);
           this.isReplay.set(isReplay);
-          this.updateGoalScored(message.Data);
           this.state.set(message.Data);
           this.inMatch.set(true);
           if (isFirstLiveState && !isReplay) {
@@ -513,7 +527,7 @@ export class DisplayDuckWidget {
           this.state.set(null);
           this.clearGoalScored();
           this.inMatch.set(false);
-          this.setStatus('NOT IN A MATCH');
+          this.setStatus('WAITING FOR MATCH START');
         }
 
         break;
@@ -523,7 +537,11 @@ export class DisplayDuckWidget {
       case 'MatchStarted':
       case 'RoundStarted': {
         this.matchEnded = false;
+        if (message.Event === 'RoundStarted') {
+          this.clearGoalScored();
+        }
         if (message.Event === 'MatchCreated' || message.Event === 'MatchStarted') {
+          this.clearCurrentPlayer();
           this.clearGoalScored();
         }
         if (message.Event !== 'RoundStarted') {
@@ -534,17 +552,27 @@ export class DisplayDuckWidget {
         break;
       }
 
-      case 'MatchEnded':
-      case 'MatchDestroyed': {
-        this.clearCurrentPlayer();
+      case 'MatchEnded': {
         this.isReplay.set(false);
         this.hasFocusedCurrentMatch = false;
         this.matchEnded = true;
         this.updateFocusRequirement(false);
+        this.clearGoalScored();
+        this.inMatch.set(this.isMatchState(this.state() ?? {}));
+        this.setStatus('MATCH ENDED');
+        break;
+      }
+
+      case 'MatchDestroyed': {
+        this.clearCurrentPlayer();
+        this.isReplay.set(false);
+        this.hasFocusedCurrentMatch = false;
+        this.matchEnded = false;
+        this.updateFocusRequirement(false);
         this.state.set(null);
         this.clearGoalScored();
         this.inMatch.set(false);
-        this.setStatus('NOT IN A MATCH');
+        this.setStatus('WAITING FOR MATCH START');
         break;
       }
     }
@@ -603,8 +631,21 @@ export class DisplayDuckWidget {
     }
 
     const [blue, orange] = this.getComparisonTotals(state)[stat as ComparisonStat];
+    const left = this.leftTeamNum() === 0 ? blue : orange;
     const total = blue + orange;
-    return total > 0 ? (blue / total) * 100 : 50;
+    return total > 0 ? (left / total) * 100 : 50;
+  }
+
+  public leftTeamNum(): number {
+    const team = this.playerTeam ?? this.rememberedPlayerTeam;
+
+    return team === 0 || team === 1
+      ? team
+      : 0;
+  }
+
+  public rightTeamNum(): number {
+    return this.leftTeamNum() === 0 ? 1 : 0;
   }
 
   public formatTime(value: unknown): string {
@@ -613,6 +654,18 @@ export class DisplayDuckWidget {
     const secondsPart = (seconds % 60).toString().padStart(2, '0');
 
     return `${minutesPart}:${secondsPart}`;
+  }
+
+  public formatBallSpeedMph(value: unknown): string {
+    const speedKmh = this.getNumber(value);
+
+    return speedKmh === null ? '--' : `${Math.round(speedKmh * 0.621371)} MPH`;
+  }
+
+  public formatBallSpeedKmh(value: unknown): string {
+    const speedKmh = this.getNumber(value);
+
+    return speedKmh === null ? '--' : `${Math.round(speedKmh)} KM/H`;
   }
 
   /** Local and offline matches may not contain a MatchGuid. */
@@ -631,147 +684,39 @@ export class DisplayDuckWidget {
     return data.bReplay === true || game?.bReplay === true;
   }
 
-  private updateGoalScored(data: Record<string, unknown>): void {
-    const scores = this.getTeamScores(data);
-    const previousPlayerGoals = this.previousPlayerGoals;
-    const currentPlayerGoals = this.getPlayerGoals(data);
+  private handleGoalScored(data: Record<string, unknown>): void {
+    const scorer = this.isRecord(data.Scorer) ? data.Scorer : null;
+    const ballLastTouch = this.isRecord(data.BallLastTouch)
+      ? data.BallLastTouch
+      : null;
+    const rawBallSpeed = (
+      this.getNumber(data.GoalSpeed)
+      ?? (ballLastTouch ? this.getNumber(ballLastTouch.Speed) : null)
+    );
+    const playerName = scorer && typeof scorer.Name === 'string'
+      ? scorer.Name.trim()
+      : '';
 
-    if (!scores || this.isReplayState(data)) {
-      this.previousTeamScores = scores;
-      this.previousPlayerGoals = currentPlayerGoals;
+    if (rawBallSpeed === 0 && playerName === '') {
+      this.clearGoalScored();
       return;
     }
 
-    const previousScores = this.previousTeamScores;
-    this.previousTeamScores = scores;
-    this.previousPlayerGoals = currentPlayerGoals;
+    this.goalDetails.set({
+      playerName: playerName || null,
+      teamNum: scorer ? this.getNumber(scorer.TeamNum) : null,
+      ballSpeed: rawBallSpeed === null ? null : Math.round(rawBallSpeed),
+      timeSeconds: this.getNumber(data.GoalTime),
+    });
 
-    if (
-      previousScores
-      && (scores[0] > previousScores[0] || scores[1] > previousScores[1])
-    ) {
-      const scoringTeams = ([0, 1] as const).filter(
-        (teamNum) => scores[teamNum] > previousScores[teamNum],
-      );
-      const game = this.isRecord(data.Game) ? data.Game : null;
-      const ball = game && this.isRecord(game.Ball) ? game.Ball : null;
-      const ballSpeed = ball ? this.getNumber(ball.Speed) : null;
-      const timeSeconds = game ? this.getNumber(game.TimeSeconds) : null;
-      const players = Array.isArray(data.Players) ? data.Players : [];
-      const scorers = players
-        .filter((player): player is Record<string, unknown> => {
-          if (!this.isRecord(player)) {
-            return false;
-          }
-
-          const playerKey = this.getPlayerKey(player);
-          const goals = this.getNumber(player.Goals) ?? 0;
-          return goals > (previousPlayerGoals.get(playerKey) ?? 0);
-        })
-        .map((player) => ({
-          name: player.Name ?? null,
-          teamNum: player.TeamNum ?? null,
-          shortcut: player.Shortcut ?? null,
-          goals: player.Goals ?? 0,
-          playerSpeed: player.Speed ?? null,
-        }));
-      const scoringPlayer = scorers[0] ?? null;
-
-      this.goalDetails.set({
-        playerName: scoringPlayer && typeof scoringPlayer.name === 'string'
-          ? scoringPlayer.name
-          : null,
-        teamNum: scoringPlayer ? this.getNumber(scoringPlayer.teamNum) : null,
-        ballSpeed,
-        timeSeconds,
-      });
-
-      console.log('[Rocket League] Goal detected from UpdateState', {
-        event: 'UpdateState',
-        receivedAt: new Date().toISOString(),
-        scoringTeams,
-        teamScores: scores,
-        matchTimeSeconds: timeSeconds,
-        scorers,
-        goalSpeed: ballSpeed,
-        data,
-      });
-
-      this.setGoalScored();
-    }
-  }
-
-  private getPlayerGoals(data: Record<string, unknown>): Map<string, number> {
-    const goals = new Map<string, number>();
-    const players = Array.isArray(data.Players) ? data.Players : [];
-
-    for (const player of players) {
-      if (!this.isRecord(player)) {
-        continue;
-      }
-
-      goals.set(this.getPlayerKey(player), this.getNumber(player.Goals) ?? 0);
-    }
-
-    return goals;
-  }
-
-  private getPlayerKey(player: Record<string, unknown>): string {
-    return String(
-      player.PrimaryId
-      ?? `${player.Name ?? ''}:${player.TeamNum ?? ''}:${player.Shortcut ?? ''}`,
-    );
-  }
-
-  private getTeamScores(data: Record<string, unknown>): [number, number] | null {
-    const game = this.isRecord(data.Game) ? data.Game : null;
-    const teams = game && Array.isArray(game.Teams) ? game.Teams : null;
-
-    if (!teams) {
-      return null;
-    }
-
-    const scores: [number, number] = [0, 0];
-    let foundTeam = false;
-
-    for (const team of teams) {
-      if (!this.isRecord(team)) {
-        continue;
-      }
-
-      const teamNum = this.getNumber(team.TeamNum);
-      if (teamNum !== 0 && teamNum !== 1) {
-        continue;
-      }
-
-      scores[teamNum] = this.getNumber(team.Score) ?? 0;
-      foundTeam = true;
-    }
-
-    return foundTeam ? scores : null;
+    this.setGoalScored();
   }
 
   private setGoalScored(): void {
     this.goalScored.set(true);
-
-    if (this.goalScoredTimer) {
-      clearTimeout(this.goalScoredTimer);
-    }
-
-    this.goalScoredTimer = setTimeout(() => {
-      this.goalScoredTimer = null;
-      this.goalScored.set(false);
-    }, 5000);
   }
 
   private clearGoalScored(): void {
-    if (this.goalScoredTimer) {
-      clearTimeout(this.goalScoredTimer);
-      this.goalScoredTimer = null;
-    }
-
-    this.previousTeamScores = null;
-    this.previousPlayerGoals.clear();
     this.goalDetails.set(null);
     this.goalScored.set(false);
   }
@@ -805,8 +750,12 @@ export class DisplayDuckWidget {
     const target = game && this.isRecord(game.Target) ? game.Target : null;
     const isReplay = data.bReplay === true || game?.bReplay === true;
 
-    if (!target || isReplay || game?.bHasTarget !== true) {
-      this.clearCurrentPlayer();
+    if (isReplay) {
+      return;
+    }
+
+    if (!target || game?.bHasTarget !== true) {
+      this.clearCurrentPlayer(true);
       return;
     }
 
@@ -814,6 +763,9 @@ export class DisplayDuckWidget {
     this.currentPlayerShortcut = this.getNumber(target.Shortcut);
     this.currentPlayerTeam = this.getNumber(target.TeamNum);
     this.playerTeam = this.currentPlayerTeam;
+    if (this.currentPlayerTeam === 0 || this.currentPlayerTeam === 1) {
+      this.rememberedPlayerTeam = this.currentPlayerTeam;
+    }
     this.opposingTeam = this.currentPlayerTeam === 0
       ? 1
       : this.currentPlayerTeam === 1
@@ -821,12 +773,15 @@ export class DisplayDuckWidget {
         : null;
   }
 
-  private clearCurrentPlayer(): void {
+  private clearCurrentPlayer(preserveTeam = false): void {
     this.currentPlayerName = null;
     this.currentPlayerShortcut = null;
     this.currentPlayerTeam = null;
     this.playerTeam = null;
     this.opposingTeam = null;
+    if (!preserveTeam) {
+      this.rememberedPlayerTeam = null;
+    }
   }
 
   private getNumber(value: unknown): number | null {
@@ -899,7 +854,7 @@ export class DisplayDuckWidget {
   }
 
   private updateInactiveMatchState(): void {
-    if (!this.connected()) {
+    if (!this.connected() || this.matchEnded) {
       return;
     }
 
@@ -912,7 +867,7 @@ export class DisplayDuckWidget {
       this.state.set(null);
       this.clearGoalScored();
       this.inMatch.set(false);
-      this.setStatus('NOT IN A MATCH?');
+      this.setStatus('WAITING FOR MATCH START');
     }
   }
 

@@ -1,17 +1,35 @@
 <div class="widget">
-
-  <div class="goal-score-wrapper {{ goalScored() && !isReplay() ? 'active' : ''}}">
-    <div class="goal-score">
-      <div class="goal-label">GOAL!</div>
-      <div class="goal-player">{{goalDetails()?.playerName ?? 'Unknown player'}}</div>
-      <div class="goal-details">
-        <span>{{goalDetails()?.ballSpeed ?? '--'}} speed</span>
-        <span>{{formatTime(goalDetails()?.timeSeconds)}}</span>
+  {{#if showGoalAnimation() && goalScored() }}
+    <div class="goal-score-wrapper" style="--team-color: #{{ state()?.Game?.Teams?.filter(team => team.TeamNum === goalDetails()?.teamNum)[0]?.ColorPrimary || '0fff0f' }}">
+      <div class="goal-score">
+        <div class="goal-label-group">
+          <div class="goal-label">
+            <div class="goal-label-line">
+              <span>GOAL!</span><span>GOAL!</span><span>GOAL!</span><span>GOAL!</span><span>GOAL!</span><span>GOAL!</span><span>GOAL!</span><span>GOAL!</span>
+            </div>
+            <div class="goal-label-line">
+              <span>GOAL!</span><span>GOAL!</span><span>GOAL!</span><span>GOAL!</span><span>GOAL!</span><span>GOAL!</span><span>GOAL!</span><span>GOAL!</span>
+            </div>
+            <div class="goal-label-line">
+              <span>GOAL!</span><span>GOAL!</span><span>GOAL!</span><span>GOAL!</span><span>GOAL!</span><span>GOAL!</span><span>GOAL!</span><span>GOAL!</span>
+            </div>
+            <div class="goal-label-line">
+              <span>GOAL!</span><span>GOAL!</span><span>GOAL!</span><span>GOAL!</span><span>GOAL!</span><span>GOAL!</span><span>GOAL!</span><span>GOAL!</span>
+            </div>
+          </div>
+        </div>
+        <div class="goal-details-wrapper">
+          <div class="goal-player">{{goalDetails()?.playerName ?? 'Unknown player'}}</div>
+          <div class="goal-details">
+            <div>{{formatBallSpeedMph(goalDetails()?.ballSpeed)}}<span>•</span>{{formatBallSpeedKmh(goalDetails()?.ballSpeed)}} <img src="{{ASSETS}}/img/goal_points.webp" /></div>
+            <div>{{formatTime(goalDetails()?.timeSeconds)}} <img src="{{ASSETS}}/img/goal_clock.webp" /></div>
+          </div>
+        </div>
       </div>
     </div>
-  </div>
+  {{/if}}
 
-  <div class="replay-wrapper {{isReplay() ? 'active' : ''}}">
+  <div class="replay-wrapper {{( !showGoalAnimation() && isReplay()) ? 'active' : ''}}">
     <div class="replay">
       <div class="replay-group">
         <span>replay</span><span>replay</span><span>replay</span><span>replay</span>
@@ -30,43 +48,43 @@
 
   {{#if inMatch() }}
     <div class="match-container">
-      <div class="center" style="--team-color-1: #{{state()?.Game?.Teams?.filter(team => team.TeamNum === 0)[0]?.ColorPrimary}}; --team-color-2: #{{state()?.Game?.Teams?.filter(team => team.TeamNum === 1)[0]?.ColorPrimary}}">
+      <div class="center" style="--team-color-1: #{{state()?.Game?.Teams?.filter(team => team.TeamNum === leftTeamNum())[0]?.ColorPrimary}}; --team-color-2: #{{state()?.Game?.Teams?.filter(team => team.TeamNum === rightTeamNum())[0]?.ColorPrimary}}">
         <div class="scoreboard">
-          <div class="score-1">{{state()?.Game?.Teams[0].Score}}</div>
+          <div class="score-1">{{state()?.Game?.Teams?.filter(team => team.TeamNum === leftTeamNum())[0]?.Score}}</div>
           <div class="time">{{formatTime(state()?.Game?.TimeSeconds)}}</div>
-          <div class="score-2">{{state()?.Game?.Teams[1].Score}}</div>
+          <div class="score-2">{{state()?.Game?.Teams?.filter(team => team.TeamNum === rightTeamNum())[0]?.Score}}</div>
         </div>
         <div class="comparison-stats">
           <div class="comparison-stat">
             <div class="comparison-label">Score</div>
-            <div class="comparison-bar" style="--blue-share: {{comparisonShare('Score')}}%"></div>
+            <div class="comparison-bar" style="--left-share: {{comparisonShare('Score')}}%"></div>
           </div>
           <div class="comparison-stat">
             <div class="comparison-label">Goals</div>
-            <div class="comparison-bar" style="--blue-share: {{comparisonShare('Goals')}}%"></div>
+            <div class="comparison-bar" style="--left-share: {{comparisonShare('Goals')}}%"></div>
           </div>
           <div class="comparison-stat">
             <div class="comparison-label">Assists</div>
-            <div class="comparison-bar" style="--blue-share: {{comparisonShare('Assists')}}%"></div>
+            <div class="comparison-bar" style="--left-share: {{comparisonShare('Assists')}}%"></div>
           </div>
           <div class="comparison-stat">
             <div class="comparison-label">Shots</div>
-            <div class="comparison-bar" style="--blue-share: {{comparisonShare('Shots')}}%"></div>
+            <div class="comparison-bar" style="--left-share: {{comparisonShare('Shots')}}%"></div>
           </div>
           <div class="comparison-stat">
             <div class="comparison-label">Saves</div>
-            <div class="comparison-bar" style="--blue-share: {{comparisonShare('Saves')}}%"></div>
+            <div class="comparison-bar" style="--left-share: {{comparisonShare('Saves')}}%"></div>
           </div>
           <div class="comparison-stat">
             <div class="comparison-label">Demos</div>
-            <div class="comparison-bar" style="--blue-share: {{comparisonShare('Demos')}}%"></div>
+            <div class="comparison-bar" style="--left-share: {{comparisonShare('Demos')}}%"></div>
           </div>
         </div>
 
       </div>
       
       {{#each (state()?.Game?.Teams ?? []) }}
-        <div class="{{ this.TeamNum === 0 ? 'left' : 'right' }}" style="--team-color: #{{state()?.Game?.Teams?.filter(team => team.TeamNum === this.TeamNum)[0]?.ColorPrimary}}">
+        <div class="{{ this.TeamNum === leftTeamNum() ? 'left' : 'right' }}" style="--team-color: #{{state()?.Game?.Teams?.filter(team => team.TeamNum === this.TeamNum)[0]?.ColorPrimary}}">
           {{#each (state()?.Players ?? []).filter(player => player.TeamNum === this.TeamNum)}}
             <div class="player-container" style="--boost: {{ this.Boost }}%; --team-sizez: {{state()?.Game?.Teams.length}}">
               
@@ -129,26 +147,21 @@
     </div>
   {{/if}}
   {{#if !inMatch() }}
-      {{#if effectsLevel() === 'max' || effectsLevel() == 'hurting' }}
-        <div class="animated-background">
-          <div class='grad'>
-            <div class='squares'>
-              <div class='square'></div><div class='square'></div><div class='square'></div><div class='square'></div><div class='square'></div><div class='square'></div><div class='square'></div><div class='square'></div><div class='square'></div><div class='square'></div>
-            </div>
-          </div>
-        </div>
-      {{/if}}
-      <div class="inner-container">
-        <div class="status-wrapper">
-          {{#if !connected()}}
-            <div class="dc-icon">
-              <img src="{{ASSETS}}/img/rldc.png" />
-            </div>
-          {{/if}}
-          <div class="status" data-role="status"></div>
-        </div>
+    <div class="animated-background">
+      <div class='grad'>
       </div>
-      {{/if}}
+    </div>
+    <div class="inner-container">
+      <div class="status-wrapper">
+        {{#if !connected()}}
+          <div class="dc-icon">
+            <img src="{{ASSETS}}/img/rldc.png" />
+          </div>
+        {{/if}}
+        <div class="status" data-role="status"></div>
+      </div>
+    </div>
+  {{/if}}
   </div>
 </div>
  
