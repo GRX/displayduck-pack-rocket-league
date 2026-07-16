@@ -70,6 +70,27 @@ For the complete API configuration and event reference, see the [Rocket League S
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 
+## Screens
+
+The screen below show the colors of the team, custom team with custom colors are also supported.
+
+##### Connecting to Rocket League
+![connecting to Rocket League](screens/connect.png)
+
+##### Waiting for a Match to start
+![Waiting for a Match to start](screens/matchwait.png)
+
+##### Match UI
+![Match UI](screens/match.png)
+
+##### A player scored
+![Goal UI](screens/goal.png)
+
+##### A player scored (in other team)
+![Goal UI](screens/goal-alt.png)
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
 ## Contributing
 
 Contributions are what make the open source community such an amazing place to learn, inspire, and create. Any contributions you make are **greatly appreciated**.
