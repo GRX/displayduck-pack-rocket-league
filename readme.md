@@ -13,7 +13,7 @@
 <br />
 <div align="center">
   <a href="https://github.com/GRX/displayduck-rocket-league">
-    <img src="img/rocketleague.png" alt="Rocket League logo" width="200" height="80">
+    <img src="img/ddrl.png" alt="Rocket League logo" width="200" height="80">
   </a>
 
   <h3 align="center">DisplayDuck Rocket League Stats Pack</h3>
