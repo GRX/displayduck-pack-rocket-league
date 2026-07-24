@@ -121,6 +121,8 @@ const comparisonStats = [
 
 type ComparisonStat = typeof comparisonStats[number];
 
+let rocketLeagueMatchLifecycle: 'unknown' | 'active' | 'ended' = 'unknown';
+
 export interface GoalScoreDetails {
   playerName: string | null;
   teamNum: number | null;
@@ -158,6 +160,8 @@ export class DisplayDuckWidget {
   private lastMessageAt = 0;
   private hasFocusedCurrentMatch = false;
   private focusRequired = false;
+  private focusCheckInFlight = false;
+  private lastFocusRepairAt = 0;
   private matchEnded = false;
   private rememberedPlayerTeam: number | null = null;
 
@@ -190,6 +194,7 @@ export class DisplayDuckWidget {
   public onInit(): void {
     this.dataMonitorTimer = setInterval(() => {
       this.updateInactiveMatchState();
+      void this.maintainFocus();
     }, 1000);
 
     // setInterval(() => {
@@ -210,9 +215,14 @@ export class DisplayDuckWidget {
         : true,
     );
 
-    if (this.focusRequired && !this.shouldAutoFocus()) {
+    const canFocusCurrentMatch = rocketLeagueMatchLifecycle !== 'ended' || this.matchEnded;
+    if (this.focusRequired && (!this.shouldAutoFocus() || !canFocusCurrentMatch)) {
       this.updateFocusRequirement(false);
-    } else if (this.inMatch() && this.shouldAutoFocus()) {
+    } else if (
+      (this.inMatch() || this.matchEnded)
+      && this.shouldAutoFocus()
+      && canFocusCurrentMatch
+    ) {
       this.updateFocusRequirement(true);
     }
 
@@ -489,6 +499,20 @@ export class DisplayDuckWidget {
       }
 
       case 'UpdateState': {
+        if (
+          !this.matchEnded
+          && rocketLeagueMatchLifecycle === 'ended'
+          && this.isMatchState(message.Data)
+        ) {
+          this.matchEnded = true;
+          this.isReplay.set(false);
+          this.hasFocusedCurrentMatch = false;
+          this.inMatch.set(true);
+          this.state.set(message.Data);
+          this.updateFocusRequirement(this.shouldAutoFocus());
+          this.setStatus('MATCH ENDED');
+        }
+
         if (this.matchEnded) {
           if (this.isMatchState(message.Data)) {
             this.isReplay.set(this.isReplayState(message.Data));
@@ -509,13 +533,20 @@ export class DisplayDuckWidget {
 
         if (this.isMatchState(message.Data)) {
           const isFirstLiveState = !this.hasFocusedCurrentMatch;
+          if (rocketLeagueMatchLifecycle === 'unknown') {
+            rocketLeagueMatchLifecycle = 'active';
+          }
           this.hasFocusedCurrentMatch = true;
           this.updateCurrentPlayer(message.Data);
           const isReplay = this.isReplayState(message.Data);
           this.isReplay.set(isReplay);
           this.state.set(message.Data);
           this.inMatch.set(true);
-          if (isFirstLiveState && !isReplay) {
+          if (
+            isFirstLiveState
+            && !isReplay
+            && rocketLeagueMatchLifecycle === 'active'
+          ) {
             this.updateFocusRequirement(this.shouldAutoFocus());
           }
           this.setStatus('IN A MATCH');
@@ -536,6 +567,7 @@ export class DisplayDuckWidget {
       case 'MatchCreated':
       case 'MatchStarted':
       case 'RoundStarted': {
+        rocketLeagueMatchLifecycle = 'active';
         this.matchEnded = false;
         if (message.Event === 'RoundStarted') {
           this.clearGoalScored();
@@ -553,10 +585,10 @@ export class DisplayDuckWidget {
       }
 
       case 'MatchEnded': {
+        rocketLeagueMatchLifecycle = 'ended';
         this.isReplay.set(false);
         this.hasFocusedCurrentMatch = false;
         this.matchEnded = true;
-        this.updateFocusRequirement(false);
         this.clearGoalScored();
         this.inMatch.set(this.isMatchState(this.state() ?? {}));
         this.setStatus('MATCH ENDED');
@@ -564,6 +596,7 @@ export class DisplayDuckWidget {
       }
 
       case 'MatchDestroyed': {
+        rocketLeagueMatchLifecycle = 'ended';
         this.clearCurrentPlayer();
         this.isReplay.set(false);
         this.hasFocusedCurrentMatch = false;
@@ -817,6 +850,31 @@ export class DisplayDuckWidget {
       }
       console.error('Failed to update the Rocket League widget focus requirement.', error);
     });
+  }
+
+  private async maintainFocus(): Promise<void> {
+    if (
+      !this.focusRequired
+      || !this.shouldAutoFocus()
+      || (!this.inMatch() && !this.matchEnded)
+      || (rocketLeagueMatchLifecycle === 'ended' && !this.matchEnded)
+      || this.focusCheckInFlight
+      || Date.now() - this.lastFocusRepairAt < 1500
+    ) {
+      return;
+    }
+
+    this.focusCheckInFlight = true;
+    try {
+      if (!(await this.ctx.isWidgetViewFocused())) {
+        this.lastFocusRepairAt = Date.now();
+        await this.ctx.focusWidgetView();
+      }
+    } catch (error: unknown) {
+      console.error('Failed to verify the Rocket League widget focus.', error);
+    } finally {
+      this.focusCheckInFlight = false;
+    }
   }
 
   private setEventAccessDeniedStatus(): void {

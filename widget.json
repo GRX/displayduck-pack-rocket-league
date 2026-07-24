@@ -3,7 +3,7 @@
     "name": "Rocket League Stats",
     "description": "Rocket League live stats pack",
     "assets": ["src/img", "src/fonts"],
-    "version": "0.1.2",
+    "version": "0.1.3",
     "widgets": [
         {
             "category": "gaming",

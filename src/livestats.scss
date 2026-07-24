@@ -188,9 +188,12 @@
     padding: var(--card-padding);
     background: rgba(0, 0, 0, 0.75);
     height: var(--max-card-height);
-    max-height: calc(var(--host-height) * 0.3);
+    max-height: 0;
     overflow: hidden;
     padding-top: calc(var(--card-padding) + var(--boost-height));
+    transform: scale(.7);
+    opacity: 0;
+    animation: playerIn 250ms forwards;
 
     &:before {
       background: var(--team-color);
@@ -201,7 +204,7 @@
       width: 100%;
       height: 100%;
       z-index: -1;
-      opacity: 0.2;
+      opacity: 0.05;
     }
 
     &:after {
@@ -787,5 +790,18 @@
 
   100% {
     background-position: 0% 50%;
+  }
+}
+
+@keyframes playerIn {
+  0% {
+    transform: scale(0.7);
+    opacity: 0;
+    max-height: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+    max-height: calc(var(--host-height) * 0.3);
   }
 }
