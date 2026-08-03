@@ -205,9 +205,9 @@ export class DisplayDuckWidget {
   }
 
   public onUpdate(payload: WidgetPayload): void {
-    const hadEventAccess = this.hasEventAccessPermission();
+    const hadLocalhostAccess = this.hasLocalhostAccessPermission();
     this.config = payload ?? {};
-    const hasEventAccess = this.hasEventAccessPermission();
+    const hasLocalhostAccess = this.hasLocalhostAccessPermission();
     const configuredGoalAnimation = this.getConfigValue('goalAnimation');
     this.showGoalAnimation.set(
       typeof configuredGoalAnimation === 'boolean'
@@ -226,13 +226,13 @@ export class DisplayDuckWidget {
       this.updateFocusRequirement(true);
     }
 
-    if (!hasEventAccess) {
+    if (!hasLocalhostAccess) {
       this.disconnect();
       this.setEventAccessDeniedStatus();
       return;
     }
 
-    if (!hadEventAccess) {
+    if (!hadLocalhostAccess) {
       this.connect();
     }
   }
@@ -256,7 +256,7 @@ export class DisplayDuckWidget {
 
     this.clearReconnectTimer();
 
-    if (!this.hasEventAccessPermission()) {
+    if (!this.hasLocalhostAccessPermission()) {
       this.setEventAccessDeniedStatus();
       return;
     }
@@ -267,7 +267,7 @@ export class DisplayDuckWidget {
     const socket = createTcpSocket({
       host: '127.0.0.1',
       port: this.getStatsPort(),
-      allowEventAccess: this.hasEventAccessPermission(),
+      allowLocalhostAccess: this.hasLocalhostAccessPermission(),
     });
 
     this.socket = socket;
@@ -337,7 +337,7 @@ export class DisplayDuckWidget {
       this.clearCurrentPlayer();
       this.clearGoalScored();
       const message = error instanceof Error ? error.message : String(error);
-      if (message.toLowerCase().includes('allow event access')) {
+      if (message.toLowerCase().includes('allow localhost access')) {
         this.setEventAccessDeniedStatus();
         return;
       }
@@ -829,7 +829,7 @@ export class DisplayDuckWidget {
       : 49123;
   }
 
-  private hasEventAccessPermission(): boolean {
+  private hasLocalhostAccessPermission(): boolean {
     return this.getConfigValue('allowEventAccess') === true;
   }
 
@@ -887,8 +887,8 @@ export class DisplayDuckWidget {
     this.clearCurrentPlayer();
     this.state.set(null);
     this.lastMessageAt = 0;
-    this.error = 'Allow event access is disabled in the widget settings.';
-    this.setStatus('ENABLE EVENT ACCESS IN WIDGET SETTINGS');
+    this.error = 'Enable localhost access in widget settings.';
+    this.setStatus('ENABLE LOCALHOST ACCESS IN WIDGET SETTINGS');
   }
 
   private getConfigValue(key: string): unknown {
@@ -945,7 +945,7 @@ export class DisplayDuckWidget {
   }
 
   private scheduleReconnect(): void {
-    if (this.reconnectTimer || !this.hasEventAccessPermission()) {
+    if (this.reconnectTimer || !this.hasLocalhostAccessPermission()) {
       return;
     }
 

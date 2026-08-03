@@ -48,7 +48,7 @@ Install the pack in DisplayDuck and add the `RL: Live Stats` widget.
 
    `PacketSendRate=15` sends 15 updates per second (this to keep the UI fluent). The default socket port is `49123`, which matches this widget's default `Stats Port` setting.
 4. Save the file and start Rocket League again.
-5. In DisplayDuck, enable the widget's `Allow event access` permission. The widget cannot connect to the local socket without this permission.
+5. In DisplayDuck, enable the widget's `Allow localhost access` permission. The widget cannot connect to the local socket without this permission.
 
 Changes to `DefaultStatsAPI.ini` only take effect after Rocket League is restarted.
 
