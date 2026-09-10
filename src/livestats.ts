@@ -109,7 +109,6 @@ type RocketLeagueConfig = WidgetConfigValues & {
   goalAnimation?: boolean;
   statsPort?: number;
   autoFocus?: boolean;
-  allowFocusGrab?: boolean;
 };
 
 export interface RocketLeagueMessage<T = Record<string, unknown>> {
@@ -821,7 +820,7 @@ export class DisplayDuckWidget extends Widget<RocketLeagueConfig> {
 
   private shouldAutoFocus(): boolean {
     return this.getConfigValue('autoFocus') === true
-      && this.getConfigValue('allowFocusGrab') === true;
+      && this.permissions.has('focus');
   }
 
   private updateFocusRequirement(required: boolean): void {

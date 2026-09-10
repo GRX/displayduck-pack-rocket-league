@@ -14,7 +14,7 @@
             "platform": "windows",
             "minWidth": 400,
             "minHeight": 200,
-            "permissions": ["network"],
+            "permissions": ["network", "focus"],
             "config": {
                 "autoFocus": {
                     "label": "Auto Focus",
