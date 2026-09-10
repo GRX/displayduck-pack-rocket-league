@@ -18,7 +18,7 @@
             "config": {
                 "autoFocus": {
                     "label": "Auto Focus",
-                    "subLabel": "Auto focus whenever Rocket League is detected\n[warning]Requires \"Allow focus grab\" to be enabled![/warning]",
+                    "subLabel": "Auto focus whenever Rocket League is detected\n[warning]Requires \"Allow auto-focus\" to be enabled![/warning]",
                     "type": "boolean",
                     "defaultValue": false
                 },
