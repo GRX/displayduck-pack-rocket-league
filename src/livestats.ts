@@ -102,8 +102,15 @@
 //     }
 // }
 
-import { signal, type Signal, type WidgetContext, type WidgetPayload } from '@displayduck/base';
+import { signal, Widget, type Signal, type WidgetConfigValues, type WidgetPayload } from '@displayduck/base';
 import { createTcpSocket, type TcpSocket } from '@displayduck/socket';
+
+type RocketLeagueConfig = WidgetConfigValues & {
+  goalAnimation?: boolean;
+  statsPort?: number;
+  autoFocus?: boolean;
+  allowFocusGrab?: boolean;
+};
 
 export interface RocketLeagueMessage<T = Record<string, unknown>> {
   Event: string;
@@ -130,27 +137,25 @@ export interface GoalScoreDetails {
   timeSeconds: number | null;
 }
 
-export class DisplayDuckWidget {
+export class DisplayDuckWidget extends Widget<RocketLeagueConfig> {
   public socket: TcpSocket | null = null;
-  public showConfig: Signal<boolean>;
-  public config: WidgetPayload;
-  public showGoalAnimation: Signal<boolean>;
-  public connected: Signal<boolean>;
-  public inMatch: Signal<boolean>;
-  public isReplay: Signal<boolean>;
-  public goalScored: Signal<boolean>;
-  public goalDetails: Signal<GoalScoreDetails | null>;
+  public showConfig: Signal<boolean> = signal<boolean>(false);
+  public showGoalAnimation: Signal<boolean> = signal<boolean>(true);
+  public connected: Signal<boolean> = signal<boolean>(false);
+  public inMatch: Signal<boolean> = signal<boolean>(false);
+  public isReplay: Signal<boolean> = signal<boolean>(false);
+  public goalScored: Signal<boolean> = signal<boolean>(false);
+  public goalDetails: Signal<GoalScoreDetails | null> = signal<GoalScoreDetails | null>(null);
   public currentPlayerName: string | null = null;
   public currentPlayerShortcut: number | null = null;
   public currentPlayerTeam: number | null = null;
   public playerTeam: number | null = null;
   public opposingTeam: number | null = null;
   public status = 'NO ACTIVE MATCH';
-  public state: Signal<Record<string, unknown> | null>;
+  public state: Signal<Record<string, unknown> | null> = signal<Record<string, unknown> | null>(null);
   public lastEvent: RocketLeagueMessage | null = null;
   public error: string | null = null;
 
-  private statusElement: HTMLElement | null = null;
   private socketUnsubscribers: Array<() => void> = [];
   private socketConnectInFlight: Promise<void> | null = null;
   private receiveBuffer = '';
@@ -165,33 +170,18 @@ export class DisplayDuckWidget {
   private matchEnded = false;
   private rememberedPlayerTeam: number | null = null;
 
-  public constructor(private readonly ctx: WidgetContext) {
-    this.config = ctx.payload ?? {};
-    this.showConfig = signal<boolean>(false);
-    this.connected = signal<boolean>(false);
-    this.inMatch = signal<boolean>(false);
-    this.isReplay = signal<boolean>(false);
-    this.goalScored = signal<boolean>(false);
-    this.goalDetails = signal<GoalScoreDetails | null>(null);
-    this.state = signal<Record<string, unknown> | null>(null);
+  public afterRender(): void {
+    this.updateStatusElement();
+  }
 
+  public onInit(): void {
     const configuredGoalAnimation = this.getConfigValue('goalAnimation');
-    this.showGoalAnimation = signal<boolean>(
+    this.showGoalAnimation.set(
       typeof configuredGoalAnimation === 'boolean'
         ? configuredGoalAnimation
         : true,
     );
-  }
 
-  public afterRender(): void {
-    this.statusElement =
-      this.ctx.mount.querySelector<HTMLElement>('[data-role="status"]');
-
-    this.updateStatusElement();
-
-  }
-
-  public onInit(): void {
     this.dataMonitorTimer = setInterval(() => {
       this.updateInactiveMatchState();
       void this.maintainFocus();
@@ -204,9 +194,8 @@ export class DisplayDuckWidget {
     this.connect();
   }
 
-  public onUpdate(payload: WidgetPayload): void {
+  public onUpdate(_payload: WidgetPayload): void {
     const hadLocalhostAccess = this.hasLocalhostAccessPermission();
-    this.config = payload ?? {};
     const hasLocalhostAccess = this.hasLocalhostAccessPermission();
     const configuredGoalAnimation = this.getConfigValue('goalAnimation');
     this.showGoalAnimation.set(
@@ -245,8 +234,6 @@ export class DisplayDuckWidget {
       clearInterval(this.dataMonitorTimer);
       this.dataMonitorTimer = null;
     }
-
-    this.statusElement = null;
   }
 
   public connect(): void {
@@ -267,7 +254,6 @@ export class DisplayDuckWidget {
     const socket = createTcpSocket({
       host: '127.0.0.1',
       port: this.getStatsPort(),
-      allowLocalhostAccess: this.hasLocalhostAccessPermission(),
     });
 
     this.socket = socket;
@@ -830,7 +816,7 @@ export class DisplayDuckWidget {
   }
 
   private hasLocalhostAccessPermission(): boolean {
-    return this.getConfigValue('allowEventAccess') === true;
+    return this.permissions.has('network');
   }
 
   private shouldAutoFocus(): boolean {
@@ -844,7 +830,7 @@ export class DisplayDuckWidget {
     }
 
     this.focusRequired = required;
-    void this.ctx.setRequireFocus(required).catch((error: unknown) => {
+    void this.app.setRequireFocus(required).catch((error: unknown) => {
       if (required) {
         this.focusRequired = false;
       }
@@ -866,9 +852,9 @@ export class DisplayDuckWidget {
 
     this.focusCheckInFlight = true;
     try {
-      if (!(await this.ctx.isWidgetViewFocused())) {
+      if (!(await this.app.isViewFocused())) {
         this.lastFocusRepairAt = Date.now();
-        await this.ctx.focusWidgetView();
+        await this.app.focusView();
       }
     } catch (error: unknown) {
       console.error('Failed to verify the Rocket League widget focus.', error);
@@ -887,18 +873,12 @@ export class DisplayDuckWidget {
     this.clearCurrentPlayer();
     this.state.set(null);
     this.lastMessageAt = 0;
-    this.error = 'Enable localhost access in widget settings.';
-    this.setStatus('ENABLE LOCALHOST ACCESS IN WIDGET SETTINGS');
+    this.error = 'Enable network access in widget settings.';
+    this.setStatus('ENABLE NETWORK ACCESS IN WIDGET SETTINGS');
   }
 
   private getConfigValue(key: string): unknown {
-    const payloadConfig = this.config.config;
-
-    if (!payloadConfig || typeof payloadConfig !== 'object' || Array.isArray(payloadConfig)) {
-      return undefined;
-    }
-
-    return (payloadConfig as Record<string, unknown>)[key];
+    return (this.config as Record<string, unknown>)[key];
   }
 
   private isEffectsLevel(
@@ -939,9 +919,7 @@ export class DisplayDuckWidget {
   }
 
   private updateStatusElement(): void {
-    if (this.statusElement) {
-      this.statusElement.textContent = this.status;
-    }
+    this.dom.query('[data-role="status"]').setText(this.status);
   }
 
   private scheduleReconnect(): void {
