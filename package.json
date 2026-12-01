@@ -4,10 +4,10 @@
     "development": "node ../../../npm/packages/compiler/bin/displayduck-compile-pack.js --pack-dir . --watch"
   },
   "devDependencies": {
-      "@displayduck/base": "^0.2.0",
-      "@displayduck/compiler": "^0.2.0",
-      "@displayduck/socket": "^0.1.0",
-      "@types/node": "^26.1.1"
+    "@displayduck/base": "^0.2.2",
+    "@displayduck/compiler": "^0.2.4",
+    "@displayduck/socket": "^0.1.1",
+    "@types/node": "^26.1.1"
   },
   "main": "./dist/example.js",
   "dependencies": {
